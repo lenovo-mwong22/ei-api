@@ -1,0 +1,234 @@
+openapi: 3.0.0
+info:
+  version: 1.0.0
+  title: Tax Portal Gateway API
+tags:
+  - name: Extracts of Information Enquiry
+    description: Obtains extracts of information on the Business Register
+  - name: Miscellaneous
+    description: Checks the service availablity
+servers:
+  - description: Generated server url
+    url: "https://api-server"
+security:
+  - apiKey: []
+  - oauth2:
+      - read
+      - write
+paths:
+  /fe/pa/brnapi/applyeidocument/v1:
+    post:
+      summary: Get the detailed information of a EI information
+      description: Obtains detailed information printed on the Extracts of Information document.
+      tags:
+        - Extracts of Information Enquiry
+      security:
+        - apiKey: []
+      requestBody:
+        description: Business Registration Number and Branch Number of the Target Business.
+        required: true
+        content:
+          application/jose:
+            schema:
+              $ref: "#/components/schemas/EIEnquiry"
+          application/jose+json:
+            schema:
+              $ref: "#/components/schemas/EIEnquiry"
+      responses:
+        "200":
+          description: The request is completed successfully.
+          content:
+            application/jose:
+              schema:
+                $ref: "#/components/schemas/EIDetails"
+            application/jose+json:
+              schema:
+                $ref: "#/components/schemas/EIDetails"
+        "400":
+          description: The request parameter is invalid.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                properties: {}
+        "401":
+          description: The request credential is invalid.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                properties: {}
+        "403":
+          description: The request has been rejected because the client lacks the required permissions to access the resource.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                properties: {}
+        "429":
+          description: The server refuses to serve the request because the usage has exceeded the rate limit.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                properties: {}
+        "500":
+          description: An error has occurred while processing the request.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                properties: {}
+        "503":
+          description: The server is temporarily unavailable to serve the request.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                properties: {}
+  /fe/pa/brnapi/health/v1:
+    get:
+      summary: Checks the service availablity
+      description: "This operation shows how to override the global security defined above, as we want to open it up for all users."
+      tags:
+        - Miscellaneous
+      security:
+        - apiKey: []
+      responses:
+        "200":
+          description: The service is currently operational and healthy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+components:
+  schemas:
+    EIEnquiry:
+      type: object
+      description: Extracts of Information - Enquiry
+      properties:
+        brn:
+          type: integer
+          maximum: 99999999
+          minimum: 1
+          example: 12345
+          format: int32
+          description: Business Registration Number.
+        branchNo:
+          type: string
+          pattern: "[0-9A-Y[^IOQ]]{3}"
+          example: "000"
+          description: Branch Number.
+        externalRef:
+          type: string
+          description: Caller's reference.
+      required:
+        - brn
+        - branchNo
+        - externalRef
+    EIDetails:
+      type: object
+      description: Extracts of Information - Details
+      properties:
+        currentDate:
+          type: string
+          format: date
+          description: Current Date.
+        brn:
+          type: string
+          description: Business Registration Number.
+        branchNo:
+          type: string
+          description: Branch Number.
+        engBusName:
+          type: string
+          description: English Main Business / Corporation Name.
+        chiBusName:
+          type: string
+          description: Chinese Main Business / Corporation Name.
+        engBranchName:
+          type: string
+          description: English Trade or Branch Name.
+        chiBranchName:
+          type: string
+          description: Chinese Trade or Branch Name.
+        engAddress:
+          type: string
+          description: English Business Address.
+        chiAddress:
+          type: string
+          description: Chinese Business Address.
+        engNature:
+          type: string
+          description: English Business Nature.
+        chiNature:
+          type: string
+          description: Chinese Business Nature.
+        busStatus:
+          type: string
+          description: Business Status.
+        commenceDate:
+          type: string
+          format: date
+          description: BRC Commencement Date.
+        cessationDate:
+          type: string
+          format: date
+          description: Cessation Date.
+        internalRef:
+          type: string
+          description: Reference No.
+          example: "5362509010000001"
+        owners:
+          $ref: "#/components/schemas/Owner"
+    Owner:
+      type: object
+      description: Owner of of the Target Business
+      properties:
+        ownerId:
+          type: string
+          description: Owner ID.
+        engOwnerName:
+          type: string
+          description: English Owner Name.
+        chiOwnerName:
+          type: string
+          description: Chinese Owner Name.
+        engOwnerAddress:
+          type: string
+          description: English Owner Address.
+        chiOwnerAddress:
+          type: string
+          description: Chinese Owner Address.
+        incomingDate:
+          type: string
+          format: date
+          description: Owner Incoming Date.
+        outgoingDate:
+          type: string
+          format: date
+          description: Owner Outgoing Date
+    Health:
+      type: object
+      description: System health.
+      properties:
+        status:
+          type: string
+          description: Health check status
+        timestamp:
+          type: string
+          description: Last update timestamp
+          format: date-time
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      name: X-NTP-API-Key
+      in: header
+    oauth2:
+      type: oauth2
+      flows:
+        implicit:
+          authorizationUrl: /oauth2/authorize
+          scopes:
+            readApiKey: Read API Keys
+            writeApiKey: Write API Keys
